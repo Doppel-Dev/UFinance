@@ -20,12 +20,16 @@ final defaultCategories = [
   const CategoryEntity(id: 'cat_food', name: 'Alimentación', icon: Icons.restaurant, color: Color(0xFFF59E0B), isExpense: true),
   const CategoryEntity(id: 'cat_trans', name: 'Transporte', icon: Icons.directions_subway, color: Color(0xFF3B82F6), isExpense: true),
   const CategoryEntity(id: 'cat_health', name: 'Salud', icon: Icons.favorite, color: Color(0xFFEF4444), isExpense: true),
-  const CategoryEntity(id: 'cat_home', name: 'Hogar', icon: Icons.home, color: Color(0xFF8B5CF6), isExpense: true),
+  const CategoryEntity(id: 'cat_home', name: 'Hogar / Servicios', icon: Icons.home, color: Color(0xFF8B5CF6), isExpense: true),
+  const CategoryEntity(id: 'cat_subs', name: 'Suscripciones', icon: Icons.subscriptions, color: Color(0xFFE50914), isExpense: true),
+  const CategoryEntity(id: 'cat_util_light', name: 'Luz / Electricidad', icon: Icons.lightbulb, color: Color(0xFFFACC15), isExpense: true),
+  const CategoryEntity(id: 'cat_util_water', name: 'Agua potable', icon: Icons.water_drop, color: Color(0xFF0284C7), isExpense: true),
+  const CategoryEntity(id: 'cat_util_net', name: 'Internet / Wifi', icon: Icons.wifi, color: Color(0xFF6366F1), isExpense: true),
   const CategoryEntity(id: 'cat_ent', name: 'Entretenimiento', icon: Icons.movie, color: Color(0xFFEC4899), isExpense: true),
   const CategoryEntity(id: 'cat_edu', name: 'Educación', icon: Icons.school, color: Color(0xFF10B981), isExpense: true),
   const CategoryEntity(id: 'cat_travel', name: 'Viajes', icon: Icons.flight, color: Color(0xFF06B6D4), isExpense: true),
   const CategoryEntity(id: 'cat_shop', name: 'Compras', icon: Icons.shopping_bag, color: Color(0xFF6366F1), isExpense: true),
-  const CategoryEntity(id: 'cat_serv', name: 'Servicios', icon: Icons.receipt_long, color: Color(0xFF64748B), isExpense: true),
+  const CategoryEntity(id: 'cat_serv', name: 'Servicios Básicos', icon: Icons.receipt_long, color: Color(0xFF64748B), isExpense: true),
   
   // Categorías de Ingresos
   const CategoryEntity(id: 'cat_salary', name: 'Sueldo', icon: Icons.account_balance_wallet, color: Color(0xFF10B981), isExpense: false),
@@ -39,6 +43,7 @@ class FinanceState {
   final double monthlyBudget;
   final List<BudgetEntity> categoryBudgets;
   final List<SavingGoalEntity> savingGoals;
+  final List<SubscriptionEntity> subscriptions;
   final List<CategoryEntity> categories;
   final CurrencyEntity selectedCurrency;
   final AppThemeType currentTheme;
@@ -51,6 +56,7 @@ class FinanceState {
     required this.monthlyBudget,
     required this.categoryBudgets,
     required this.savingGoals,
+    this.subscriptions = const [],
     required this.categories,
     required this.selectedCurrency,
     this.currentTheme = AppThemeType.dark,
@@ -79,6 +85,10 @@ class FinanceState {
   double get monthlyBudgetProgress => monthlyBudget > 0 ? (totalExpenses / monthlyBudget).clamp(0.0, 1.0) : 0.0;
   bool get isMonthlyBudgetExceeded => monthlyBudget > 0 && totalExpenses > monthlyBudget;
 
+  double get totalMonthlySubscriptions => subscriptions
+      .where((s) => s.isActive)
+      .fold(0.0, (acc, item) => acc + (item.cycle == SubscriptionBillingCycle.yearly ? (item.amount / 12) : item.amount));
+
   double getSpentForCategory(String categoryId) {
     return transactions
         .where((t) => t.type == TransactionType.expense && t.categoryId == categoryId)
@@ -90,6 +100,7 @@ class FinanceState {
     double? monthlyBudget,
     List<BudgetEntity>? categoryBudgets,
     List<SavingGoalEntity>? savingGoals,
+    List<SubscriptionEntity>? subscriptions,
     List<CategoryEntity>? categories,
     CurrencyEntity? selectedCurrency,
     AppThemeType? currentTheme,
@@ -102,6 +113,7 @@ class FinanceState {
       monthlyBudget: monthlyBudget ?? this.monthlyBudget,
       categoryBudgets: categoryBudgets ?? this.categoryBudgets,
       savingGoals: savingGoals ?? this.savingGoals,
+      subscriptions: subscriptions ?? this.subscriptions,
       categories: categories ?? this.categories,
       selectedCurrency: selectedCurrency ?? this.selectedCurrency,
       currentTheme: currentTheme ?? this.currentTheme,
@@ -119,9 +131,10 @@ class FinanceNotifier extends StateNotifier<FinanceState> {
           currentTheme: AppThemeType.dark,
           monthlyBudget: 0.0, // Inicia en 0 para que el usuario configure su presupuesto
           categories: defaultCategories,
-          transactions: const [], // Inicia en 0
-          categoryBudgets: const [], // Inicia en 0
-          savingGoals: const [], // Inicia en 0
+          transactions: const [],
+          categoryBudgets: const [],
+          savingGoals: const [],
+          subscriptions: const [],
         )) {
     _loadFromStorage();
   }
@@ -132,6 +145,7 @@ class FinanceNotifier extends StateNotifier<FinanceState> {
   static const _kTransactions = 'ufinance_transactions';
   static const _kCategoryBudgets = 'ufinance_category_budgets';
   static const _kSavingGoals = 'ufinance_saving_goals';
+  static const _kSubscriptions = 'ufinance_subscriptions';
   static const _kCustomCategories = 'ufinance_custom_categories';
   static const _kRemovedDefaultCategories = 'ufinance_removed_default_categories';
 
@@ -139,23 +153,19 @@ class FinanceNotifier extends StateNotifier<FinanceState> {
     try {
       final prefs = await SharedPreferences.getInstance();
 
-      // Cargar presupuesto mensual
       final budget = prefs.getDouble(_kMonthlyBudget) ?? 0.0;
 
-      // Cargar moneda
       final currencyCode = prefs.getString(_kCurrencyCode);
       final currency = availableCurrencies.firstWhere(
         (c) => c.code == currencyCode,
         orElse: () => availableCurrencies[0],
       );
 
-      // Cargar tema
       final themeIndex = prefs.getInt(_kTheme);
       final theme = (themeIndex != null && themeIndex >= 0 && themeIndex < AppThemeType.values.length)
           ? AppThemeType.values[themeIndex]
           : AppThemeType.dark;
 
-      // Cargar categorías
       final removedCatIds = prefs.getStringList(_kRemovedDefaultCategories) ?? [];
       var activeCategories = defaultCategories.where((c) => !removedCatIds.contains(c.id)).toList();
 
@@ -174,7 +184,6 @@ class FinanceNotifier extends StateNotifier<FinanceState> {
         } catch (_) {}
       }
 
-      // Cargar transacciones
       final txsJson = prefs.getStringList(_kTransactions) ?? [];
       final loadedTxs = <TransactionEntity>[];
       for (final txStr in txsJson) {
@@ -196,7 +205,6 @@ class FinanceNotifier extends StateNotifier<FinanceState> {
         } catch (_) {}
       }
 
-      // Cargar presupuestos por categoría
       final budgetsJson = prefs.getStringList(_kCategoryBudgets) ?? [];
       final loadedBudgets = <BudgetEntity>[];
       for (final bStr in budgetsJson) {
@@ -213,7 +221,6 @@ class FinanceNotifier extends StateNotifier<FinanceState> {
         } catch (_) {}
       }
 
-      // Cargar metas de ahorro
       final goalsJson = prefs.getStringList(_kSavingGoals) ?? [];
       final loadedGoals = <SavingGoalEntity>[];
       for (final gStr in goalsJson) {
@@ -231,6 +238,27 @@ class FinanceNotifier extends StateNotifier<FinanceState> {
         } catch (_) {}
       }
 
+      final subsJson = prefs.getStringList(_kSubscriptions) ?? [];
+      final loadedSubs = <SubscriptionEntity>[];
+      for (final sStr in subsJson) {
+        try {
+          final map = jsonDecode(sStr) as Map<String, dynamic>;
+          loadedSubs.add(SubscriptionEntity(
+            id: map['id'] as String,
+            name: map['name'] as String,
+            amount: (map['amount'] as num).toDouble(),
+            dueDay: map['dueDay'] as int,
+            categoryId: map['categoryId'] as String,
+            categoryName: map['categoryName'] as String,
+            icon: IconData(map['iconCode'] as int, fontFamily: 'MaterialIcons'),
+            color: Color(map['color'] as int),
+            cycle: map['cycle'] == 'yearly' ? SubscriptionBillingCycle.yearly : SubscriptionBillingCycle.monthly,
+            isActive: map['isActive'] as bool? ?? true,
+            notes: map['notes'] as String?,
+          ));
+        } catch (_) {}
+      }
+
       state = state.copyWith(
         monthlyBudget: budget,
         selectedCurrency: currency,
@@ -239,6 +267,7 @@ class FinanceNotifier extends StateNotifier<FinanceState> {
         transactions: loadedTxs,
         categoryBudgets: loadedBudgets,
         savingGoals: loadedGoals,
+        subscriptions: loadedSubs,
       );
     } catch (e) {
       debugPrint('Error cargando almacenamiento local: $e');
@@ -293,6 +322,26 @@ class FinanceNotifier extends StateNotifier<FinanceState> {
         'color': g.color.toARGB32(),
       })).toList();
       await prefs.setStringList(_kSavingGoals, list);
+    } catch (_) {}
+  }
+
+  Future<void> _persistSubscriptions() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = state.subscriptions.map((s) => jsonEncode({
+        'id': s.id,
+        'name': s.name,
+        'amount': s.amount,
+        'dueDay': s.dueDay,
+        'categoryId': s.categoryId,
+        'categoryName': s.categoryName,
+        'iconCode': s.icon.codePoint,
+        'color': s.color.toARGB32(),
+        'cycle': s.cycle == SubscriptionBillingCycle.yearly ? 'yearly' : 'monthly',
+        'isActive': s.isActive,
+        'notes': s.notes,
+      })).toList();
+      await prefs.setStringList(_kSubscriptions, list);
     } catch (_) {}
   }
 
@@ -417,6 +466,56 @@ class FinanceNotifier extends StateNotifier<FinanceState> {
     }).toList();
     state = state.copyWith(savingGoals: goals);
     _persistSavingGoals();
+  }
+
+  // --- MÉTODOS DE SUSCRIPCIONES Y SERVICIOS FIJOS ---
+  void addSubscription(SubscriptionEntity sub) {
+    state = state.copyWith(
+      subscriptions: [...state.subscriptions, sub],
+    );
+    _persistSubscriptions();
+  }
+
+  void updateSubscription(SubscriptionEntity sub) {
+    final updated = state.subscriptions.map((s) => s.id == sub.id ? sub : s).toList();
+    state = state.copyWith(subscriptions: updated);
+    _persistSubscriptions();
+  }
+
+  void deleteSubscription(String id) {
+    state = state.copyWith(
+      subscriptions: state.subscriptions.where((s) => s.id != id).toList(),
+    );
+    _persistSubscriptions();
+  }
+
+  void toggleSubscriptionActive(String id) {
+    final updated = state.subscriptions.map((s) {
+      if (s.id == id) {
+        return s.copyWith(isActive: !s.isActive);
+      }
+      return s;
+    }).toList();
+    state = state.copyWith(subscriptions: updated);
+    _persistSubscriptions();
+  }
+
+  // Registra el pago mensual de la suscripción como un gasto directo
+  void registerSubscriptionPayment(SubscriptionEntity sub) {
+    final newTx = TransactionEntity(
+      id: 'tx_sub_${DateTime.now().millisecondsSinceEpoch}',
+      title: 'Pago ${sub.name}',
+      amount: sub.amount,
+      date: DateTime.now(),
+      categoryId: sub.categoryId,
+      categoryName: sub.categoryName,
+      categoryIcon: sub.icon,
+      categoryColor: sub.color,
+      type: TransactionType.expense,
+      note: 'Pago periódico automático de servicio (${sub.name})',
+      paymentMethod: 'Débito Automático / Suscripción',
+    );
+    addTransaction(newTx);
   }
 
   void togglePremium() {

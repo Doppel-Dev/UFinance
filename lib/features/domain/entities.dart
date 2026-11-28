@@ -140,3 +140,70 @@ class SavingGoalEntity {
   double get progress => (currentAmount / targetAmount).clamp(0.0, 1.0);
   double get remainingAmount => (targetAmount - currentAmount).clamp(0.0, targetAmount);
 }
+
+enum SubscriptionBillingCycle { monthly, yearly, weekly }
+
+class SubscriptionEntity {
+  final String id;
+  final String name; // ej. Netflix, Spotify, Luz, Agua, Internet
+  final double amount;
+  final SubscriptionBillingCycle cycle;
+  final int dueDay; // Día del mes en que se paga (1 a 31)
+  final String categoryId;
+  final String categoryName;
+  final IconData icon;
+  final Color color;
+  final bool isActive;
+  final String? notes;
+
+  const SubscriptionEntity({
+    required this.id,
+    required this.name,
+    required this.amount,
+    this.cycle = SubscriptionBillingCycle.monthly,
+    required this.dueDay,
+    required this.categoryId,
+    required this.categoryName,
+    required this.icon,
+    required this.color,
+    this.isActive = true,
+    this.notes,
+  });
+
+  SubscriptionEntity copyWith({
+    String? id,
+    String? name,
+    double? amount,
+    SubscriptionBillingCycle? cycle,
+    int? dueDay,
+    String? categoryId,
+    String? categoryName,
+    IconData? icon,
+    Color? color,
+    bool? isActive,
+    String? notes,
+  }) {
+    return SubscriptionEntity(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      amount: amount ?? this.amount,
+      cycle: cycle ?? this.cycle,
+      dueDay: dueDay ?? this.dueDay,
+      categoryId: categoryId ?? this.categoryId,
+      categoryName: categoryName ?? this.categoryName,
+      icon: icon ?? this.icon,
+      color: color ?? this.color,
+      isActive: isActive ?? this.isActive,
+      notes: notes ?? this.notes,
+    );
+  }
+
+  int get daysUntilDue {
+    final now = DateTime.now();
+    var dueDate = DateTime(now.year, now.month, dueDay.clamp(1, 28));
+    if (dueDate.isBefore(DateTime(now.year, now.month, now.day))) {
+      dueDate = DateTime(now.year, now.month + 1, dueDay.clamp(1, 28));
+    }
+    return dueDate.difference(DateTime(now.year, now.month, now.day)).inDays;
+  }
+}

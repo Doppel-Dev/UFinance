@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../statistics/statistics_screen.dart';
+import '../subscriptions/subscriptions_screen.dart';
 import '../savings/savings_budgets_screen.dart';
 import '../settings/settings_screen.dart';
 
@@ -18,6 +19,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   final List<Widget> _screens = const [
     DashboardScreen(),
     StatisticsScreen(),
+    SubscriptionsScreen(),
     SavingsAndBudgetsScreen(),
     SettingsScreen(),
   ];
@@ -58,6 +60,11 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               icon: Icon(Icons.bar_chart_outlined),
               activeIcon: Icon(Icons.bar_chart),
               label: 'Estadísticas',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.subscriptions_outlined),
+              activeIcon: Icon(Icons.subscriptions),
+              label: 'Servicios',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.pie_chart_outline),
