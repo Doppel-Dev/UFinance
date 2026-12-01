@@ -395,7 +395,7 @@ class DashboardScreen extends ConsumerWidget {
           );
         },
         icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text('REGISTRAR MOVIMIENTO', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+        label: const Text('ANOTAR', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
       ),
     );
   }
@@ -553,15 +553,15 @@ class DashboardScreen extends ConsumerWidget {
         : (hasBudget ? state.remainingMonthlyBudget : (state.totalExpenses > 0 ? -state.totalExpenses : 0.0));
 
     final String balanceTitle = hasIncome 
-        ? 'Balance Total Neto' 
-        : (hasBudget ? 'Disponible de Presupuesto' : 'Balance Disponible');
+        ? 'Tu Dinero Disponible' 
+        : (hasBudget ? 'Te Queda del Presupuesto' : 'Tu Dinero Disponible');
 
     final bool isPositive = netBalance >= 0;
     final Color statusColor = isPositive ? AppColors.success : AppColors.error;
 
     final String statusBadge = isPositive 
-        ? (hasIncome ? 'Superávit' : 'En Presupuesto') 
-        : 'Déficit / Superado';
+        ? (hasIncome ? 'Vas bien' : 'Dentro del límite') 
+        : 'Te pasaste';
 
     return Container(
       width: double.infinity,

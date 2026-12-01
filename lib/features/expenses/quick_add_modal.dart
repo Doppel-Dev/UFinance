@@ -19,6 +19,7 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
   late TransactionType _type;
   CategoryEntity? _selectedCategory;
   final TextEditingController _noteController = TextEditingController();
+  bool _isMonthlyRecurring = false;
 
   @override
   void initState() {
@@ -112,6 +113,22 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
     );
 
     ref.read(financeProvider.notifier).addTransaction(newTx);
+    if (_type == TransactionType.expense && _isMonthlyRecurring) {
+      final subName = _noteController.text.trim().isNotEmpty
+          ? _noteController.text.trim()
+          : _selectedCategory!.name;
+      final newSub = SubscriptionEntity(
+        id: 'sub_${DateTime.now().millisecondsSinceEpoch}',
+        name: subName,
+        amount: amount,
+        dueDay: DateTime.now().day,
+        categoryId: _selectedCategory!.id,
+        categoryName: _selectedCategory!.name,
+        icon: _selectedCategory!.icon,
+        color: _selectedCategory!.color,
+      );
+      ref.read(financeProvider.notifier).addSubscription(newSub);
+    }
     Navigator.of(context).pop();
   }
 
@@ -316,6 +333,44 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: _isMonthlyRecurring
+                        ? AppColors.primary.withValues(alpha: 0.12)
+                        : (isDark ? AppColors.darkCardElevation : const Color(0xFFF1F5F9)),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.repeat,
+                            size: 18,
+                            color: _isMonthlyRecurring ? AppColors.primary : (isDark ? Colors.white70 : const Color(0xFF475569)),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Repetir todos los meses',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Switch.adaptive(
+                        value: _isMonthlyRecurring,
+                        activeTrackColor: AppColors.primary,
+                        onChanged: (val) => setState(() => _isMonthlyRecurring = val),
+                      ),
+                    ],
+                  ),
+                ),
               ],
               const SizedBox(height: 12),
 
@@ -485,6 +540,7 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
         onTap: () {
           setState(() {
             _noteController.text = serviceName;
+            _isMonthlyRecurring = true;
             final match = categories.where((c) {
               final n = c.name.toLowerCase();
               if (serviceName == 'Netflix' || serviceName == 'Spotify') {
