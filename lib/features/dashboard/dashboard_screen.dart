@@ -340,7 +340,17 @@ class DashboardScreen extends ConsumerWidget {
             children: [
               // 1. Balance Total
               _buildHeroBalanceCard(state, formatter, isDark),
+              const SizedBox(height: 14),
+
+              // 1.5 Accesos Rápidos Intuitivos
+              _buildQuickActionsBar(context, ref, state, isDark),
               const SizedBox(height: 16),
+
+              // Guía inicial si no hay movimientos ni presupuesto
+              if (state.transactions.isEmpty && state.monthlyBudget == 0.0) ...[
+                _buildOnboardingBanner(context, ref, state, isDark),
+                const SizedBox(height: 16),
+              ],
 
               // 2. Presupuesto Mensual Dinámico
               _buildDynamicMonthlyBudgetCard(context, ref, state, formatter, isDark),
@@ -386,6 +396,145 @@ class DashboardScreen extends ConsumerWidget {
         },
         icon: const Icon(Icons.add, color: Colors.white),
         label: const Text('REGISTRAR MOVIMIENTO', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+      ),
+    );
+  }
+
+  Widget _buildQuickActionsBar(BuildContext context, WidgetRef ref, FinanceState state, bool isDark) {
+    final colors = AppColors.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: _buildQuickActionButton(
+            context: context,
+            icon: Icons.remove_circle_outline,
+            label: 'Gasto',
+            color: AppColors.error,
+            bgColor: colors.card,
+            isDark: isDark,
+            onTap: () => showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (_) => const QuickAddExpenseModal(defaultType: TransactionType.expense),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _buildQuickActionButton(
+            context: context,
+            icon: Icons.add_circle_outline,
+            label: 'Ingreso',
+            color: AppColors.success,
+            bgColor: colors.card,
+            isDark: isDark,
+            onTap: () => showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (_) => const QuickAddExpenseModal(defaultType: TransactionType.income),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _buildQuickActionButton(
+            context: context,
+            icon: Icons.pie_chart_outline,
+            label: 'Presupuesto',
+            color: AppColors.primary,
+            bgColor: colors.card,
+            isDark: isDark,
+            onTap: () => _showEditBudgetDialog(context, ref, state.monthlyBudget, state.selectedCurrency),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildQuickActionButton({
+    required BuildContext context,
+    required IconData icon,
+    required String label,
+    required Color color,
+    required Color bgColor,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withValues(alpha: 0.28)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: isDark ? Colors.white : const Color(0xFF0F172A),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOnboardingBanner(BuildContext context, WidgetRef ref, FinanceState state, bool isDark) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.2),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.lightbulb_outline, color: AppColors.primary, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '¡Empieza en 2 pasos!',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '1. Fija tu presupuesto mensual.\n2. Registra tu primer gasto o ingreso arriba.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark ? Colors.white70 : const Color(0xFF475569),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

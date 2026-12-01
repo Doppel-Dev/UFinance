@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
@@ -56,6 +56,14 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
           }
         }
       }
+    });
+  }
+
+  void _addQuickAmount(int value) {
+    setState(() {
+      final current = int.tryParse(_amountStr.replaceAll('.', '')) ?? 0;
+      final sum = current + value;
+      _amountStr = sum.toString();
     });
   }
 
@@ -242,6 +250,7 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
   @override
   Widget build(BuildContext context) {
     final financeState = ref.watch(financeProvider);
+    final colors = AppColors.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isExpense = _type == TransactionType.expense;
     final availableCategories = financeState.categories
@@ -265,7 +274,7 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
           bottom: MediaQuery.of(context).viewInsets.bottom + 16,
         ),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurface : Colors.white,
+          color: colors.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
         child: SingleChildScrollView(
@@ -293,7 +302,7 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
               ),
               const SizedBox(height: 12),
 
-              // Monto en moneda seleccionada con máscara de miles (ej. $ 6.500)
+              // Monto en moneda seleccionada
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
@@ -306,7 +315,27 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
+
+              // Botones de monto rápido (+1.000, +5.000, +10.000, Limpiar)
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildQuickChip('+1.000', () => _addQuickAmount(1000), colors, isDark),
+                    const SizedBox(width: 6),
+                    _buildQuickChip('+5.000', () => _addQuickAmount(5000), colors, isDark),
+                    const SizedBox(width: 6),
+                    _buildQuickChip('+10.000', () => _addQuickAmount(10000), colors, isDark),
+                    const SizedBox(width: 6),
+                    _buildQuickChip('+50.000', () => _addQuickAmount(50000), colors, isDark),
+                    const SizedBox(width: 6),
+                    _buildQuickChip('Cero', () => setState(() => _amountStr = '0'), colors, isDark, isClear: true),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
 
               // Fila de Categorías
               Row(
@@ -316,7 +345,7 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
                   TextButton.icon(
                     onPressed: () => _showCreateCategoryDialog(context, isExpense, isDark),
                     icon: const Icon(Icons.add_circle_outline, size: 16, color: AppColors.primary),
-                    label: const Text('Nueva Categoría', style: TextStyle(color: AppColors.primary, fontSize: 12)),
+                    label: const Text('Nueva', style: TextStyle(color: AppColors.primary, fontSize: 12)),
                   ),
                 ],
               ),
@@ -335,7 +364,7 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
                       label: Text(cat.name),
                       selected: isSelected,
                       selectedColor: cat.color,
-                      backgroundColor: isDark ? AppColors.darkCard : const Color(0xFFF1F5F9),
+                      backgroundColor: colors.card,
                       labelStyle: TextStyle(
                         color: isSelected ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF334155)),
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -356,7 +385,7 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
                   hintText: 'Nota o detalle (opcional)',
                   hintStyle: TextStyle(color: isDark ? Colors.white38 : const Color(0xFF94A3B8), fontSize: 13),
                   filled: true,
-                  fillColor: isDark ? AppColors.darkCard : const Color(0xFFF8FAFC),
+                  fillColor: colors.card,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 ),
@@ -364,7 +393,7 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
               const SizedBox(height: 10),
 
               // Teclado numérico in-app
-              _buildCustomNumericKeypad(isDark),
+              _buildCustomNumericKeypad(isDark, colors),
               const SizedBox(height: 14),
 
               // Botón de Guardado
@@ -373,19 +402,19 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
                 height: 52,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isExpense ? AppColors.primary : AppColors.success,
+                    backgroundColor: isExpense ? colors.primary : AppColors.success,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     elevation: 0,
                   ),
                   onPressed: _saveTransaction,
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.check, color: Colors.white),
-                      SizedBox(width: 8),
+                      const Icon(Icons.check, color: Colors.white),
+                      const SizedBox(width: 8),
                       Text(
-                        'REGISTRAR MOVIMIENTO',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                        isExpense ? 'REGISTRAR GASTO' : 'REGISTRAR INGRESO',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
                       ),
                     ],
                   ),
@@ -393,6 +422,33 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
               ),
               const SizedBox(height: 8),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickChip(String label, VoidCallback onTap, ThemeColors colors, bool isDark, {bool isClear = false}) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: isClear
+              ? (isDark ? Colors.white10 : const Color(0xFFE2E8F0))
+              : colors.primary.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isClear ? Colors.transparent : colors.primary.withValues(alpha: 0.3),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: isClear ? (isDark ? Colors.white70 : Colors.black54) : colors.primary,
           ),
         ),
       ),
@@ -425,7 +481,7 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
     );
   }
 
-  Widget _buildCustomNumericKeypad(bool isDark) {
+  Widget _buildCustomNumericKeypad(bool isDark, ThemeColors colors) {
     final keys = [
       ['1', '2', '3'],
       ['4', '5', '6'],
@@ -448,7 +504,7 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
                   height: 42,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: isDark ? AppColors.darkCardElevation : const Color(0xFFE2E8F0),
+                    color: colors.cardElevation,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Text(
@@ -464,6 +520,3 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
     );
   }
 }
-
-
-
