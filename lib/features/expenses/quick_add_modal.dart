@@ -300,6 +300,23 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
                   _buildTypeSwitch('Ingreso', TransactionType.income, isDark),
                 ],
               ),
+              if (isExpense) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 34,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      _buildServicePresetChip('Netflix', Icons.movie_outlined, availableCategories, isDark),
+                      _buildServicePresetChip('Spotify', Icons.music_note_outlined, availableCategories, isDark),
+                      _buildServicePresetChip('Luz', Icons.bolt_outlined, availableCategories, isDark),
+                      _buildServicePresetChip('Agua', Icons.water_drop_outlined, availableCategories, isDark),
+                      _buildServicePresetChip('Internet', Icons.wifi, availableCategories, isDark),
+                      _buildServicePresetChip('Gas', Icons.local_fire_department_outlined, availableCategories, isDark),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
 
               // Monto en moneda seleccionada
@@ -449,6 +466,63 @@ class _QuickAddExpenseModalState extends ConsumerState<QuickAddExpenseModal> {
             fontSize: 11,
             fontWeight: FontWeight.bold,
             color: isClear ? (isDark ? Colors.white70 : Colors.black54) : colors.primary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildServicePresetChip(
+    String serviceName,
+    IconData icon,
+    List<CategoryEntity> categories,
+    bool isDark,
+  ) {
+    final isSelected = _noteController.text.trim().toLowerCase() == serviceName.toLowerCase();
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _noteController.text = serviceName;
+            final match = categories.where((c) {
+              final n = c.name.toLowerCase();
+              if (serviceName == 'Netflix' || serviceName == 'Spotify') {
+                return n.contains('entreten') || n.contains('suscrip') || n.contains('servic');
+              }
+              return n.contains('servic') || n.contains('hogar') || n.contains('casa');
+            });
+            if (match.isNotEmpty) {
+              _selectedCategory = match.first;
+            }
+          });
+        },
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppColors.primary.withValues(alpha: 0.2)
+                : (isDark ? AppColors.darkCardElevation : const Color(0xFFF1F5F9)),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isSelected ? AppColors.primary : Colors.transparent,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: isSelected ? AppColors.primary : (isDark ? Colors.white70 : const Color(0xFF475569))),
+              const SizedBox(width: 6),
+              Text(
+                serviceName,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: isSelected ? AppColors.primary : (isDark ? Colors.white : const Color(0xFF0F172A)),
+                ),
+              ),
+            ],
           ),
         ),
       ),
