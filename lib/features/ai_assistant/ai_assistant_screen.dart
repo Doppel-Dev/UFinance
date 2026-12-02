@@ -59,7 +59,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.darkBackground,
+      backgroundColor: AppColors.of(context).background,
       appBar: AppBar(
         title: const Row(
           children: [

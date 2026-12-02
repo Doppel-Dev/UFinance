@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../features/data/finance_provider.dart';
@@ -658,7 +658,7 @@ class SavingsAndBudgetsScreen extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.darkBackground,
+      backgroundColor: AppColors.of(context).background,
       appBar: AppBar(
         title: const Text('Presupuestos y Categorías', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/data/finance_provider.dart';
 import '../../features/domain/entities.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/export_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -137,31 +138,7 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _showExportSuccessDialog(BuildContext context, String format) {
-    final colors = AppColors.of(context);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: colors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            const Icon(Icons.check_circle, color: AppColors.success),
-            const SizedBox(width: 8),
-            Text('Reporte $format Generado', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-          ],
-        ),
-        content: Text('Tu reporte contable en formato $format ha sido exportado exitosamente con todas tus transacciones y presupuestos.'),
-        actions: [
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: colors.primary),
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Entendido', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
-    );
-  }
+
 
   void _showResetConfirmationDialog(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
@@ -316,11 +293,19 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           _buildSettingsTile(
             context: context,
-            icon: Icons.file_download_outlined,
-            title: 'Exportar Reporte (Excel / PDF)',
-            subtitle: 'Descarga un resumen de todos tus movimientos',
+            icon: Icons.picture_as_pdf_outlined,
+            title: 'Exportar Reporte en PDF',
+            subtitle: 'Descarga o comparte tu resumen contable',
             trailing: const Icon(Icons.chevron_right, color: Colors.grey),
-            onTap: () => _showExportSuccessDialog(context, 'Excel & PDF'),
+            onTap: () => ExportService.exportToPdf(state),
+          ),
+          _buildSettingsTile(
+            context: context,
+            icon: Icons.table_chart_outlined,
+            title: 'Exportar a Excel (CSV)',
+            subtitle: 'Abre tus movimientos en Excel o Google Sheets',
+            trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+            onTap: () => ExportService.exportToExcelCsv(state),
           ),
           _buildSettingsTile(
             context: context,

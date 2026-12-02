@@ -36,6 +36,9 @@ dependencies:
   # UI / UX, Icons, Charts & Visual Effects
   fl_chart: ^0.68.0
   google_fonts: ^6.2.1
+  pdf: ^3.11.1
+  printing: ^5.13.4
+  share_plus: ^10.1.2
 
 dev_dependencies:
   flutter_test:

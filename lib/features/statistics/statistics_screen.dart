@@ -86,7 +86,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
         : null;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.darkBackground,
+      backgroundColor: AppColors.of(context).background,
       appBar: AppBar(
         title: const Text('Analítica y Estadísticas', style: TextStyle(fontWeight: FontWeight.bold)),
       ),

@@ -274,7 +274,7 @@ class DashboardScreen extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.darkBackground,
+      backgroundColor: AppColors.of(context).background,
       appBar: AppBar(
         title: Row(
           children: [
