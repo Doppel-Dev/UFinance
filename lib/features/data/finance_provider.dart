@@ -38,9 +38,24 @@ final defaultCategories = [
   const CategoryEntity(id: 'cat_business', name: 'Negocio', icon: Icons.storefront, color: Color(0xFFF59E0B), isExpense: false),
 ];
 
+class BudgetHistoryEntry {
+  final String id;
+  final double amount;
+  final DateTime date;
+  final String currencySymbol;
+
+  BudgetHistoryEntry({
+    required this.id,
+    required this.amount,
+    required this.date,
+    required this.currencySymbol,
+  });
+}
+
 class FinanceState {
   final List<TransactionEntity> transactions;
   final double monthlyBudget;
+  final List<BudgetHistoryEntry> budgetHistory;
   final List<BudgetEntity> categoryBudgets;
   final List<SavingGoalEntity> savingGoals;
   final List<SubscriptionEntity> subscriptions;
@@ -54,6 +69,7 @@ class FinanceState {
   FinanceState({
     required this.transactions,
     required this.monthlyBudget,
+    this.budgetHistory = const [],
     required this.categoryBudgets,
     required this.savingGoals,
     this.subscriptions = const [],
@@ -98,6 +114,7 @@ class FinanceState {
   FinanceState copyWith({
     List<TransactionEntity>? transactions,
     double? monthlyBudget,
+    List<BudgetHistoryEntry>? budgetHistory,
     List<BudgetEntity>? categoryBudgets,
     List<SavingGoalEntity>? savingGoals,
     List<SubscriptionEntity>? subscriptions,
@@ -111,6 +128,7 @@ class FinanceState {
     return FinanceState(
       transactions: transactions ?? this.transactions,
       monthlyBudget: monthlyBudget ?? this.monthlyBudget,
+      budgetHistory: budgetHistory ?? this.budgetHistory,
       categoryBudgets: categoryBudgets ?? this.categoryBudgets,
       savingGoals: savingGoals ?? this.savingGoals,
       subscriptions: subscriptions ?? this.subscriptions,
@@ -259,8 +277,23 @@ class FinanceNotifier extends StateNotifier<FinanceState> {
         } catch (_) {}
       }
 
+      final rawHistory = prefs.getStringList('ufinance_budget_history') ?? [];
+      final loadedHistory = <BudgetHistoryEntry>[];
+      for (final item in rawHistory) {
+        try {
+          final map = jsonDecode(item) as Map<String, dynamic>;
+          loadedHistory.add(BudgetHistoryEntry(
+            id: map['id'] as String,
+            amount: (map['amount'] as num).toDouble(),
+            date: DateTime.parse(map['date'] as String),
+            currencySymbol: map['currencySymbol'] as String? ?? '\$',
+          ));
+        } catch (_) {}
+      }
+
       state = state.copyWith(
         monthlyBudget: budget,
+        budgetHistory: loadedHistory,
         selectedCurrency: currency,
         currentTheme: theme,
         categories: activeCategories,
@@ -378,8 +411,29 @@ class FinanceNotifier extends StateNotifier<FinanceState> {
   }
 
   void updateMonthlyBudget(double newBudget) {
-    state = state.copyWith(monthlyBudget: newBudget);
-    SharedPreferences.getInstance().then((prefs) => prefs.setDouble(_kMonthlyBudget, newBudget));
+    final updatedHistory = List<BudgetHistoryEntry>.from(state.budgetHistory);
+    if (newBudget > 0) {
+      updatedHistory.insert(
+        0,
+        BudgetHistoryEntry(
+          id: 'bh_${DateTime.now().millisecondsSinceEpoch}',
+          amount: newBudget,
+          date: DateTime.now(),
+          currencySymbol: state.selectedCurrency.symbol,
+        ),
+      );
+    }
+    state = state.copyWith(monthlyBudget: newBudget, budgetHistory: updatedHistory);
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.setDouble(_kMonthlyBudget, newBudget);
+      final encoded = updatedHistory.map((e) => jsonEncode({
+        'id': e.id,
+        'amount': e.amount,
+        'date': e.date.toIso8601String(),
+        'currencySymbol': e.currencySymbol,
+      })).toList();
+      prefs.setStringList('ufinance_budget_history', encoded);
+    });
   }
 
   void setOrUpdateCategoryBudget(String categoryId, String categoryName, double limitAmount) {

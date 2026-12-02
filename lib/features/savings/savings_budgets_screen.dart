@@ -711,6 +711,99 @@ class SavingsAndBudgetsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
 
+            // Historial de Presupuestos Guardados
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Historial de Presupuestos', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
+                const Icon(Icons.history, size: 20, color: AppColors.primary),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (state.budgetHistory.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.darkCard : Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: isDark ? Colors.transparent : const Color(0xFFE2E8F0)),
+                ),
+                child: Text(
+                  'Aún no hay presupuestos guardados en tu historial. Cuando fijes tu presupuesto mensual en Inicio, aparecerá aquí.',
+                  style: TextStyle(color: isDark ? Colors.white54 : Colors.black45, fontSize: 13),
+                ),
+              )
+            else
+              ...state.budgetHistory.asMap().entries.map((entryMap) {
+                final idx = entryMap.key;
+                final entry = entryMap.value;
+                final isLatest = idx == 0;
+                final dateStr = DateFormat('dd/MM/yyyy · HH:mm').format(entry.date);
+                final amountStr = '${entry.currencySymbol} ${NumberFormat('#,##0', 'es_CL').format(entry.amount)}';
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.darkCard : Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isLatest
+                          ? AppColors.primary.withValues(alpha: 0.5)
+                          : (isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFE2E8F0)),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.savings_outlined, color: AppColors.primary, size: 18),
+                          ),
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                amountStr,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                              ),
+                              Text(
+                                dateStr,
+                                style: TextStyle(fontSize: 11, color: isDark ? Colors.white54 : Colors.black45),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      if (isLatest)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'Actual',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              }),
+            const SizedBox(height: 24),
+
             // Límites por Categoría
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
